@@ -1,0 +1,122 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+title Tonin Burguer - Diagrama UML Simplificado
+
+package "Cardapio" {
+    interface MenuItem
+    class Burger <<Iterator>>
+    class Drink
+    class Side
+    class Combo <<Composite, Iterator>>
+    class Ingredient
+    class BurgerBuilder <<Builder>>
+    interface ComboFactory <<Abstract Factory>>
+    class ClassicComboFactory
+    class GourmetComboFactory
+    abstract class MenuItemExtra <<Decorator>>
+    class ExtraCheese
+    class CrispyBacon
+    class IngredientCatalog
+
+    MenuItem <|.. Burger
+    MenuItem <|.. Drink
+    MenuItem <|.. Side
+    MenuItem <|.. Combo
+    MenuItem <|.. MenuItemExtra
+    Combo o-- MenuItem
+    Burger o-- Ingredient
+    BurgerBuilder ..> Burger
+    ComboFactory <|.. ClassicComboFactory
+    ComboFactory <|.. GourmetComboFactory
+    ComboFactory ..> Burger
+    ComboFactory ..> Drink
+    ComboFactory ..> Side
+    MenuItemExtra o-- MenuItem
+    MenuItemExtra <|-- ExtraCheese
+    MenuItemExtra <|-- CrispyBacon
+}
+
+package "Loja" {
+    class ToninBurguer <<Singleton, Iterator>>
+    ToninBurguer o-- MenuItem
+}
+
+package "Pedido" {
+    class Order <<Iterator>>
+    interface OrderState <<State>>
+    class CreatedState
+    class PreparingState
+    class ReadyState
+    class DeliveredState
+    interface OrderCommand <<Command>>
+    class AddItemCommand
+    class RemoveItemCommand
+    class OrderEditor
+    class OrderSnapshot <<Memento>>
+    class OrderDraftHistory
+
+    Order o-- MenuItem
+    Order o-- OrderState
+    OrderState <|.. CreatedState
+    OrderState <|.. PreparingState
+    OrderState <|.. ReadyState
+    OrderState <|.. DeliveredState
+    OrderCommand <|.. AddItemCommand
+    OrderCommand <|.. RemoveItemCommand
+    OrderEditor o-- OrderCommand
+    OrderDraftHistory o-- OrderSnapshot
+}
+
+package "Atendimento" {
+    class CheckoutFacade <<Facade>>
+    class CheckoutReceipt
+    interface OrderObserver <<Observer>>
+    class CustomerNotifier
+    class KitchenScreen
+
+    OrderObserver <|.. CustomerNotifier
+    OrderObserver <|.. KitchenScreen
+    Order o-- OrderObserver
+}
+
+package "Promocao" {
+    abstract class DiscountPolicy <<Chain of Responsibility>>
+    class StudentDiscount
+    class CouponDiscount
+    class LoyaltyDiscount
+
+    DiscountPolicy <|-- StudentDiscount
+    DiscountPolicy <|-- CouponDiscount
+    DiscountPolicy <|-- LoyaltyDiscount
+    DiscountPolicy o-- DiscountPolicy
+}
+
+package "Pagamento" {
+    interface PaymentProcessor <<Adapter>>
+    class LegacyCardMachine
+    class LegacyCardPaymentProcessor
+
+    PaymentProcessor <|.. LegacyCardPaymentProcessor
+    LegacyCardPaymentProcessor o-- LegacyCardMachine
+}
+
+package "Cozinha e Entrega" {
+    abstract class MealPreparation <<Template Method>>
+    class ClassicMealPreparation
+    interface DeliveryMode <<Strategy>>
+    class PickupMode
+    class NeighborhoodDeliveryMode
+    class DeliveryCalculator
+
+    MealPreparation <|-- ClassicMealPreparation
+    DeliveryMode <|.. PickupMode
+    DeliveryMode <|.. NeighborhoodDeliveryMode
+    DeliveryCalculator o-- DeliveryMode
+}
+
+CheckoutFacade o-- DiscountPolicy
+CheckoutFacade o-- PaymentProcessor
+Order ..> OrderSnapshot
+
+@enduml

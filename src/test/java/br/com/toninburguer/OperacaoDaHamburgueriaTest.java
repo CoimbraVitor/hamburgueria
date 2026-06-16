@@ -3,6 +3,7 @@ package br.com.toninburguer;
 import br.com.toninburguer.cardapio.montagem.ClassicComboFactory;
 import br.com.toninburguer.cozinha.ClassicMealPreparation;
 import br.com.toninburguer.cozinha.KitchenScreen;
+import br.com.toninburguer.cozinha.mediador.KitchenCoordinator;
 import br.com.toninburguer.entrega.DeliveryCalculator;
 import br.com.toninburguer.entrega.NeighborhoodDeliveryMode;
 import br.com.toninburguer.entrega.PickupMode;
@@ -20,8 +21,10 @@ class OperacaoDaHamburgueriaTest {
     void cozinhaPreparaPedidoEAtualizaTelaAteEntrega() {
         Order order = new Order("Marco Antonio");
         KitchenScreen screen = new KitchenScreen();
+        // Observer: a tela da cozinha recebe eventos do pedido.
         order.attach(screen);
 
+        // State: cada chamada muda ou valida o estado atual do pedido.
         order.prepare();
         order.ready();
         order.deliver();
@@ -35,7 +38,9 @@ class OperacaoDaHamburgueriaTest {
     @Test
     void cozinhaSeguePreparoPadraoEClienteEscolheEntrega() {
         Order order = new Order("Vitor");
+        // Template Method: o preparo segue uma sequencia fixa definida pela classe base.
         List<String> steps = new ClassicMealPreparation().prepare(order);
+        // Strategy: a taxa muda conforme a modalidade de retirada ou entrega.
         DeliveryCalculator calculator = new DeliveryCalculator(new PickupMode());
 
         assertEquals("aquecer chapa", steps.get(0));
@@ -51,6 +56,7 @@ class OperacaoDaHamburgueriaTest {
     void atendimentoRestauraRascunhoDoPedido() {
         Order order = new Order("Marco Antonio");
         order.addItem(new ClassicComboFactory().createBurger());
+        // Memento: salva um rascunho para restaurar o pedido depois.
         OrderDraftHistory drafts = new OrderDraftHistory();
         drafts.push(order.save());
 
@@ -59,5 +65,20 @@ class OperacaoDaHamburgueriaTest {
 
         assertEquals(1, order.itemNames().size());
         assertEquals("Tonin Classico", order.itemNames().get(0));
+    }
+
+    @Test
+    void coordenadorDaCozinhaOrganizaEstacoesDoPedido() {
+        Order order = new Order("Vitor");
+        // Mediator: o coordenador organiza a comunicacao entre as estacoes da cozinha.
+        // State: a coordenacao tambem avanca o pedido para preparo e pronto.
+        KitchenCoordinator coordinator = new KitchenCoordinator();
+
+        List<String> ticket = coordinator.coordinate(order);
+
+        assertEquals("pronto", order.status());
+        assertEquals("chapa:Vitor", ticket.get(0));
+        assertEquals("fritadeira:Vitor", ticket.get(1));
+        assertEquals("bebidas:Vitor", ticket.get(2));
     }
 }

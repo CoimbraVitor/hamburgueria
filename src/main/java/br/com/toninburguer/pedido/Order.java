@@ -1,6 +1,7 @@
 package br.com.toninburguer.pedido;
 
 import br.com.toninburguer.cardapio.MenuItem;
+import br.com.toninburguer.cardapio.visitor.MenuItemVisitor;
 import br.com.toninburguer.pedido.historico.OrderSnapshot;
 import br.com.toninburguer.atendimento.notificacao.OrderObserver;
 import br.com.toninburguer.pedido.estado.CreatedState;
@@ -114,5 +115,9 @@ public class Order implements Iterable<MenuItem> {
             return BigDecimal.ZERO;
         }
 
+        @Override
+        public void accept(MenuItemVisitor visitor) {
+            // O rascunho restaurado preserva apenas o nome do item.
+        }
     }
 }

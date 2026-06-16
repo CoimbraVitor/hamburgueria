@@ -1,5 +1,7 @@
 package br.com.toninburguer.cardapio.adicional;
+
 import br.com.toninburguer.cardapio.MenuItem;
+import br.com.toninburguer.cardapio.visitor.MenuItemVisitor;
 
 import java.math.BigDecimal;
 
@@ -20,4 +22,13 @@ public abstract class MenuItemExtra implements MenuItem {
         return item.price();
     }
 
+    public MenuItem item() {
+        return item;
+    }
+
+    @Override
+    public void accept(MenuItemVisitor visitor) {
+        visitor.visitExtra(this);
+        item.accept(visitor);
+    }
 }

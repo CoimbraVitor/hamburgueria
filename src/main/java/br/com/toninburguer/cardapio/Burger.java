@@ -1,5 +1,7 @@
 package br.com.toninburguer.cardapio;
 
+import br.com.toninburguer.cardapio.visitor.MenuItemVisitor;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,5 +43,10 @@ public class Burger implements MenuItem, Iterable<Ingredient> {
     @Override
     public Iterator<Ingredient> iterator() {
         return ingredients().iterator();
+    }
+
+    @Override
+    public void accept(MenuItemVisitor visitor) {
+        visitor.visitBurger(this);
     }
 }

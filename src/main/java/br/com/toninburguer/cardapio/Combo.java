@@ -1,5 +1,7 @@
 package br.com.toninburguer.cardapio;
 
+import br.com.toninburguer.cardapio.visitor.MenuItemVisitor;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,5 +43,11 @@ public class Combo implements MenuItem, Iterable<MenuItem> {
     @Override
     public Iterator<MenuItem> iterator() {
         return items().iterator();
+    }
+
+    @Override
+    public void accept(MenuItemVisitor visitor) {
+        visitor.visitCombo(this);
+        items.forEach(item -> item.accept(visitor));
     }
 }

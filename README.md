@@ -1,14 +1,8 @@
 # Tonin Burguer
 
-Projeto Java para a disciplina de Arquitetura e Projeto de Software. O sistema simula uma hamburgueria chamada Tonin Burguer usando testes automatizados, sem classe `main`.
+Tonin Burguer é um projeto Java que simula operações de uma hamburgueria usando padrões de projeto GoF. O sistema é exercitado por testes automatizados e não possui classe `main`; os testes representam os principais fluxos de cardápio, pedido, atendimento, promoção, pagamento, cozinha e entrega.
 
-## Objetivo
-
-O projeto foi pensado para ser apresentado pelo diagrama UML e pelos casos de teste. A estrutura do código segue áreas reais de uma hamburgueria, e os padrões aparecem como consequência das necessidades do sistema.
-
-A versão atual usa a maior parte dos padrões que fizeram sentido no domínio. Alguns padrões foram deixados de fora para evitar cenários artificiais e reduzir o tamanho do diagrama.
-
-## Como executar
+## Execução
 
 ```bash
 mvn test
@@ -16,169 +10,209 @@ mvn test
 
 ## Organização
 
-- `cardapio`: produtos, combos, ingredientes, montagem e adicionais.
-- `loja`: cardápio central da Tonin Burguer.
-- `pedido`: pedido, edição, estados e rascunhos.
-- `atendimento`: fechamento do pedido e notificações.
-- `pagamento`: integração com maquininha antiga.
-- `promocao`: regras de desconto.
-- `cozinha`: preparo do lanche.
-- `entrega`: retirada ou entrega no bairro.
+- `cardapio`: itens vendidos, ingredientes, combos, adicionais, criação de produtos e auditoria.
+- `loja`: cardápio central da hamburgueria e acesso ao cardápio digital.
+- `pedido`: pedido do cliente, edição, estados, histórico e repetição de pedidos favoritos.
+- `atendimento`: fechamento do pedido, notificações e emissão de comprovantes.
+- `pagamento`: integração com maquininha de cartão legada.
+- `promocao`: descontos encadeados e campanhas promocionais interpretáveis.
+- `cozinha`: preparo padrão, tela da cozinha e coordenação de estações.
+- `entrega`: cálculo de retirada ou entrega por bairro.
 
 O diagrama UML está em `docs/diagrama-classes.puml`.
 
-## Casos de teste
+## Casos de Teste
 
-- `CardapioDaHamburgueriaTest`: cadastra combos da Tonin Burguer e monta um burger personalizado com adicionais.
-- `FluxoDePedidoTest`: Vitor faz um pedido com cupom e pagamento; Marco Antonio remove um item antes de fechar.
-- `OperacaoDaHamburgueriaTest`: cozinha atualiza o status, segue preparo padrão, calcula entrega e restaura rascunho do pedido.
+Os testes funcionam como a principal forma de demonstrar o sistema. Cada classe de teste representa uma área da hamburgueria e mostra os padrões sendo usados dentro de fluxos de negócio.
 
-## Padrões criacionais
+### CardapioDaHamburgueriaTest
+
+Padrões presentes: **Singleton**, **Abstract Factory**, **Composite**, **Iterator**, **Builder**, **Flyweight**, **Decorator**, **Factory Method**, **Proxy** e **Visitor**.
+
+Esta classe mostra como o cardápio é criado, consultado e auditado.
+
+No teste `cadastrarCardapioDaToninBurguerComCombosClassicoEGourmet`, a loja é obtida por `ToninBurguer.getInstance()`, demonstrando o uso de **Singleton** para manter um cardápio central da hamburgueria. Em seguida, `ClassicComboFactory` e `GourmetComboFactory` criam combos completos com burger, acompanhamento e bebida, demonstrando **Abstract Factory**. Cada combo é tratado como um único `MenuItem`, mesmo contendo outros itens internamente, demonstrando **Composite**. O teste também percorre a loja e o combo com `for-each`, demonstrando **Iterator**.
+
+No teste `montarBurgerPersonalizadoComAdicionais`, o burger é montado passo a passo com `BurgerBuilder`, demonstrando **Builder** para criar um produto com ingredientes variáveis. Os ingredientes vêm de `IngredientCatalog`, que centraliza ingredientes compartilhados. Depois, `ExtraCheese` e `CrispyBacon` envolvem o burger original, demonstrando **Decorator** para acrescentar adicionais sem alterar a classe do burger.
+
+No teste `atendimentoDoBalcaoMontaItensAvulsosEAbreCardapioDigital`, `ClassicBurgerCreator` e `SideCreator` usam **Factory Method** para criar itens avulsos vendidos no balcão. O cardápio é acessado por `DigitalMenuProxy`, demonstrando **Proxy**: quando a loja está fechada, o proxy não expõe os itens; quando a loja abre, ele delega a consulta ao cardápio real da `ToninBurguer`.
+
+No teste `catalogoCompartilhaIngredientesEAuditoriaPercorreCardapio`, duas chamadas para `IngredientCatalog.bread()` retornam o mesmo ingrediente, demonstrando **Flyweight** para reaproveitar objetos imutáveis e recorrentes. O teste também usa `MenuAuditVisitor` para percorrer combo, burger e adicionais, demonstrando **Visitor** para executar uma auditoria sem colocar essa lógica dentro das classes de cardápio.
+
+### FluxoDePedidoTest
+
+Padrões presentes: **Observer**, **Command**, **Abstract Factory**, **Composite**, **Chain of Responsibility**, **Facade**, **Adapter**, **Bridge**, **Prototype** e **Interpreter**.
+
+Esta classe mostra o atendimento de um cliente desde a montagem do pedido até pagamento, comprovante, promoções e repetição de pedidos.
+
+No teste `vitorRealizaPedidoComCupomEPagamentoNaMaquininha`, o pedido recebe um `CustomerNotifier` como observador. Quando um item é adicionado, o pedido notifica o cliente, demonstrando **Observer**. A inclusão do item acontece por `AddItemCommand` executado pelo `OrderEditor`, demonstrando **Command** para encapsular ações de edição do pedido. O item adicionado é um combo criado por `ClassicComboFactory`, demonstrando novamente **Abstract Factory** e **Composite** no fluxo de compra.
+
+Ainda no mesmo teste, os descontos são organizados com `StudentDiscount`, `CouponDiscount` e `LoyaltyDiscount`, ligados em sequência por `linkWith`, demonstrando **Chain of Responsibility**. O fechamento é feito por `CheckoutFacade`, que concentra cálculo de desconto, cobrança e criação do recibo, demonstrando **Facade**. O pagamento usa `LegacyCardPaymentProcessor` para adaptar a interface do sistema à maquininha `LegacyCardMachine`, demonstrando **Adapter**. Depois, `SimpleReceiptPrinter` usa `WhatsappReceiptChannel` para emitir o comprovante, demonstrando **Bridge** ao separar a formatação do comprovante do canal de envio.
+
+No teste `marcoAntonioRemoveItemAntesDeFecharPedido`, o `OrderEditor` executa um comando para adicionar item e depois desfaz a última ação. Esse fluxo reforça **Command**, pois a operação possui `execute` e `undo`, permitindo corrigir o pedido antes do fechamento.
+
+No teste `clienteRepetePedidoFavoritoEmNovoAtendimento`, um pedido existente é transformado em `FavoriteOrderPrototype`. A partir dele, um novo pedido é criado para outro cliente com a mesma composição, demonstrando **Prototype** para repetir pedidos favoritos sem reconstruir manualmente todos os itens.
+
+No teste `campanhaPromocionalInterpretaClienteEValorMinimoDoPedido`, a campanha usa `CustomerExpression`, `MinimumTotalExpression` e `AndExpression` para representar a regra "cliente específico e valor mínimo". Essas expressões são avaliadas por `ExpressionDiscount`, demonstrando **Interpreter** para regras promocionais declarativas e **Chain of Responsibility** porque essa regra também é uma política de desconto encadeável.
+
+### OperacaoDaHamburgueriaTest
+
+Padrões presentes: **State**, **Observer**, **Template Method**, **Strategy**, **Memento** e **Mediator**.
+
+Esta classe mostra o funcionamento operacional da cozinha, entrega e histórico do pedido.
+
+No teste `cozinhaPreparaPedidoEAtualizaTelaAteEntrega`, o pedido passa pelos estados `criado`, `preparando`, `pronto` e `entregue`, demonstrando **State**. A `KitchenScreen` é anexada ao pedido como observadora e recebe cada mudança de estado, demonstrando **Observer** no acompanhamento da cozinha.
+
+No teste `cozinhaSeguePreparoPadraoEClienteEscolheEntrega`, `ClassicMealPreparation` executa a sequência definida em `MealPreparation`: aquecer chapa, montar burger, preparar acompanhamento e embalar. Isso demonstra **Template Method**, pois a ordem geral é fixa e as etapas são especializadas pela subclasse. O mesmo teste usa `DeliveryCalculator` com `PickupMode` e depois troca para `NeighborhoodDeliveryMode`, demonstrando **Strategy** para alternar o cálculo de taxa entre retirada e entrega por bairro.
+
+No teste `atendimentoRestauraRascunhoDoPedido`, o pedido salva seu estado com `OrderSnapshot` e o armazena em `OrderDraftHistory`. Depois, o pedido é restaurado para o rascunho anterior, demonstrando **Memento** para recuperar uma versão anterior do pedido durante o atendimento.
+
+No teste `coordenadorDaCozinhaOrganizaEstacoesDoPedido`, `KitchenCoordinator` organiza a execução de `GrillStation`, `FryerStation` e `BeverageStation`. As estações avisam o coordenador quando concluem sua parte, demonstrando **Mediator** para centralizar a comunicação entre setores da cozinha. O pedido também muda de `criado` para `preparando` e depois para `pronto`, reforçando **State** dentro do fluxo operacional.
+
+## Padrões Criacionais
 
 ### Abstract Factory
 
 Utilizado em `ComboFactory`, `ClassicComboFactory` e `GourmetComboFactory`.
 
-Justificativa: a hamburgueria vende famílias de produtos que precisam combinar entre si: burger, acompanhamento e bebida. A fábrica abstrata cria combos completos sem espalhar a montagem pelo código de pedido ou pelos testes.
+A hamburgueria trabalha com famílias de produtos que formam combos completos. A fábrica abstrata cria burger, acompanhamento e bebida compatíveis sem espalhar a montagem pelo atendimento.
 
 ### Builder
 
 Utilizado em `BurgerBuilder`.
 
-Justificativa: burgers podem ter nome, preço base e ingredientes variáveis. O Builder deixa a montagem de um burger personalizado legível e evita construtores grandes.
+Burgers personalizados possuem nome, preço base e uma lista variável de ingredientes. O Builder mantém essa montagem legível e evita construtores extensos.
 
 ### Factory Method
 
-Não utilizado na versão final.
+Utilizado em `CounterItemCreator`, `ClassicBurgerCreator` e `SideCreator`.
 
-Justificativa: o Abstract Factory já supriu a necessidade de criação de hambúrgueres, bebidas, acompanhamentos e combos. Manter Factory Method junto deixava o cardápio com duas formas de criação para o mesmo problema.
+O balcão pode preparar itens avulsos sem conhecer a classe concreta criada. Cada criador define o item preparado, enquanto o fluxo de preparo permanece uniforme.
 
 ### Prototype
 
-Não utilizado na versão final.
+Utilizado em `FavoriteOrderPrototype`.
 
-Justificativa: repetir uma receita favorita por cópia até fazia sentido, mas esse fluxo não era central para explicar a hamburgueria. O padrão aumentava o diagrama sem melhorar os testes principais.
+Pedidos favoritos podem ser repetidos em um novo atendimento. O protótipo preserva a composição do pedido base e gera uma nova instância de `Order` para outro cliente.
 
 ### Singleton
 
 Utilizado em `ToninBurguer`.
 
-Justificativa: a loja representa uma única hamburgueria com um cardápio central. O Singleton garante uma instância única desse cardápio nos testes.
+A loja representa uma única hamburgueria com um cardápio central em memória. O Singleton garante uma fonte única para cadastro e consulta dos itens.
 
-## Padrões estruturais
+## Padrões Estruturais
 
 ### Adapter
 
 Utilizado em `LegacyCardPaymentProcessor`.
 
-Justificativa: o sistema usa a interface `PaymentProcessor`, mas a maquininha antiga trabalha com cobrança em centavos. O Adapter permite usar a maquininha legada sem alterar o fluxo de fechamento do pedido.
+O checkout usa a interface `PaymentProcessor`, enquanto a maquininha antiga cobra em centavos. O Adapter converte a chamada do sistema para o formato exigido pelo equipamento legado.
 
 ### Bridge
 
-Não utilizado na versão final.
+Utilizado em `ReceiptPrinter`, `SimpleReceiptPrinter`, `ReceiptChannel`, `CounterReceiptChannel` e `WhatsappReceiptChannel`.
 
-Justificativa: a ideia de imprimir comanda em canais diferentes era válida, mas criou classes extras para uma parte pequena do sistema. Para uma apresentação mais simples, o fluxo de impressão foi removido.
+A formatação do comprovante fica separada do canal de envio. Assim, o mesmo comprovante pode ser emitido no balcão ou enviado por WhatsApp sem alterar o fechamento do pedido.
 
 ### Composite
 
 Utilizado em `Combo`.
 
-Justificativa: combo, burger, bebida e acompanhamento podem ser tratados como `MenuItem`. Assim, um pedido pode receber um combo inteiro como se fosse um item único.
+Um combo agrupa burger, acompanhamento e bebida, mas continua sendo tratado como `MenuItem`. O pedido pode receber um combo inteiro ou um item avulso usando o mesmo contrato.
 
 ### Decorator
 
-Utilizado em `ExtraCheese` e `CrispyBacon`.
+Utilizado em `MenuItemExtra`, `ExtraCheese` e `CrispyBacon`.
 
-Justificativa: adicionais modificam nome e preço do burger sem alterar a receita original. Isso representa bem extras comuns em hamburguerias.
+Adicionais alteram nome e preço de um item sem modificar a receita original. Isso representa extras comuns da hamburgueria, como queijo extra e bacon crocante.
 
 ### Facade
 
 Utilizado em `CheckoutFacade`.
 
-Justificativa: fechar um pedido envolve calcular desconto, cobrar pagamento e gerar recibo. A fachada concentra esse processo para o atendimento usar uma operação simples.
+Fechar um pedido envolve totalização, aplicação de descontos, pagamento e geração de recibo. A fachada reúne essas etapas em uma operação simples para o atendimento.
 
 ### Flyweight
 
-Não utilizado na versão final.
+Utilizado em `IngredientCatalog`.
 
-Justificativa: compartilhar instâncias de ingredientes iguais seria uma otimização prematura para este projeto. Como o volume de dados é pequeno, o padrão deixava o cardápio mais complexo sem ganho relevante.
+Ingredientes imutáveis e recorrentes, como pão, carne e queijo, são compartilhados pelo catálogo. Isso evita recriar objetos idênticos a cada montagem de burger.
 
 ### Proxy
 
-Não utilizado na versão final.
+Utilizado em `DigitalMenuProxy`.
 
-Justificativa: um cache de cardápio foi testado inicialmente, mas o sistema não possui acesso externo ou operação lenta que justificasse um Proxy. A versão simplificada mantém o cardápio em memória.
+O cardápio digital controla o acesso ao catálogo real da loja. Quando a loja está fechada, a consulta não expõe itens; quando aberta, a chamada é delegada ao cardápio central.
 
-## Padrões comportamentais
+## Padrões Comportamentais
 
 ### Chain of Responsibility
 
-Utilizado em `StudentDiscount`, `CouponDiscount` e `LoyaltyDiscount`.
+Utilizado em `DiscountPolicy`, `StudentDiscount`, `CouponDiscount`, `LoyaltyDiscount` e `ExpressionDiscount`.
 
-Justificativa: descontos podem ser aplicados em sequência. Cada regra decide se altera o valor e repassa para a próxima, o que combina com cupom, desconto de estudante e fidelidade.
+Descontos são avaliados em sequência. Cada regra decide se altera o valor e repassa o resultado para a próxima regra da cadeia.
 
 ### Command
 
-Utilizado em `AddItemCommand`, `RemoveItemCommand` e `OrderEditor`.
+Utilizado em `OrderCommand`, `AddItemCommand`, `RemoveItemCommand` e `OrderEditor`.
 
-Justificativa: antes de fechar o pedido, o cliente pode adicionar ou remover itens. Command permite executar e desfazer ações de edição.
+Edições do pedido são encapsuladas como comandos. O atendimento pode executar ações e desfazer a última alteração antes do fechamento.
 
 ### Interpreter
 
-Não utilizado na versão final.
+Utilizado em `PromotionExpression`, `CustomerExpression`, `MinimumTotalExpression` e `AndExpression`.
 
-Justificativa: regras promocionais mais complexas poderiam usar Interpreter, mas as regras atuais são descontos diretos. Usar Interpreter aqui deixava a promoção mais abstrata do que necessário.
+Campanhas promocionais podem ser representadas por expressões simples, como cliente específico e valor mínimo de pedido. As expressões são interpretadas contra o pedido para decidir se a promoção se aplica.
 
 ### Iterator
 
 Utilizado em `Burger`, `Combo`, `Order`, `ToninBurguer`, `CustomerNotifier` e `KitchenScreen`.
 
-Justificativa: essas classes possuem listas internas, como ingredientes, itens de combo, itens do pedido, cardápio e eventos. Implementar `Iterable` permite percorrer esses dados com `for-each` sem expor a estrutura interna como foco principal do código.
+Listas internas de ingredientes, itens, cardápio e eventos podem ser percorridas com `for-each` sem expor a estrutura mutável interna.
 
 ### Mediator
 
-Não utilizado na versão final.
+Utilizado em `KitchenMediator`, `KitchenCoordinator`, `KitchenStation`, `GrillStation`, `FryerStation` e `BeverageStation`.
 
-Justificativa: a coordenação entre chapa, fritadeira e bebidas foi removida porque aumentava muito o diagrama. Para o escopo atual, o State do pedido já mostra bem a passagem pela cozinha.
+A cozinha possui estações que precisam trabalhar em ordem para concluir um pedido. O mediador centraliza a coordenação entre chapa, fritadeira e bebidas.
 
 ### Memento
 
 Utilizado em `OrderSnapshot` e `OrderDraftHistory`.
 
-Justificativa: o atendimento pode salvar um rascunho do pedido e restaurar caso o cliente mude de ideia antes de fechar.
+O atendimento pode salvar o rascunho de um pedido e restaurá-lo caso o cliente altere a decisão antes de fechar a compra.
 
 ### Observer
 
-Utilizado em `CustomerNotifier` e `KitchenScreen`.
+Utilizado em `OrderObserver`, `CustomerNotifier` e `KitchenScreen`.
 
-Justificativa: cliente e cozinha precisam ser avisados quando o pedido recebe itens ou muda de estado. Observer evita acoplar o pedido diretamente às telas e notificações.
+Cliente e cozinha recebem eventos quando o pedido muda, como inclusão de item ou alteração de estado. O pedido notifica observadores sem depender das classes concretas.
 
 ### State
 
-Utilizado em `CreatedState`, `PreparingState`, `ReadyState` e `DeliveredState`.
+Utilizado em `OrderState`, `CreatedState`, `PreparingState`, `ReadyState` e `DeliveredState`.
 
-Justificativa: o pedido muda de comportamento conforme o status. Um pedido criado pode ir para preparo, mas não pode ser entregue diretamente.
+O pedido muda de comportamento conforme o status. Transições inválidas, como entregar um pedido ainda criado, são bloqueadas pelo estado atual.
 
 ### Strategy
 
-Utilizado em `PickupMode`, `NeighborhoodDeliveryMode` e `DeliveryCalculator`.
+Utilizado em `DeliveryMode`, `PickupMode`, `NeighborhoodDeliveryMode` e `DeliveryCalculator`.
 
-Justificativa: Strategy é útil quando existe uma escolha de algoritmo. No projeto, a escolha ficou na forma de recebimento do pedido: retirada sem taxa ou entrega no bairro com cálculo próprio. Também faria sentido usar Strategy para forma de pagamento em uma evolução futura.
+A taxa de recebimento varia conforme a modalidade escolhida. Retirada e entrega por bairro são algoritmos intercambiáveis.
 
 ### Template Method
 
 Utilizado em `MealPreparation` e `ClassicMealPreparation`.
 
-Justificativa: a cozinha segue uma ordem geral de preparo: aquecer chapa, montar burger, preparar acompanhamento e embalar. O Template Method fixa essa ordem e permite especializar as etapas.
+A cozinha segue uma sequência fixa de preparo: aquecer chapa, montar burger, preparar acompanhamento e embalar. Subclasses especializam as etapas sem alterar a ordem geral.
 
 ### Visitor
 
-Não utilizado na versão final.
+Utilizado em `MenuItemVisitor` e `MenuAuditVisitor`.
 
-Justificativa: o recibo poderia percorrer os itens do cardápio com Visitor, mas isso aumentava a hierarquia para um resultado simples. O cálculo de preço já está bem resolvido em `MenuItem`.
+A auditoria percorre itens do cardápio, combos e adicionais para consolidar quantidades e valores. A operação fica separada das classes dos itens vendidos.
 
-## Resumo
+## Resumo dos Padrões
 
-A versão final usa 15 padrões: Abstract Factory, Builder, Singleton, Adapter, Composite, Decorator, Facade, Chain of Responsibility, Command, Iterator, Memento, Observer, State, Strategy e Template Method.
-
-Os padrões não utilizados foram documentados porque, nesta modelagem, eles deixariam o projeto maior ou duplicariam soluções já atendidas por outro padrão.
+O projeto utiliza os 23 padrões GoF: Abstract Factory, Builder, Factory Method, Prototype, Singleton, Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy, Chain of Responsibility, Command, Interpreter, Iterator, Mediator, Memento, Observer, State, Strategy, Template Method e Visitor.

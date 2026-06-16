@@ -5,19 +5,24 @@ title Tonin Burguer - Diagrama UML Simplificado
 
 package "Cardapio" {
     interface MenuItem
-    class Burger <<Iterator>>
-    class Drink
-    class Side
-    class Combo <<Composite, Iterator>>
+    class Burger <<Iterator, Visitor>> #EADCF8
+    class Drink <<Visitor>> #FFF4CC
+    class Side <<Visitor>> #FFF4CC
+    class Combo <<Composite, Iterator, Visitor>> #EADCF8
     class Ingredient
-    class BurgerBuilder <<Builder>>
-    interface ComboFactory <<Abstract Factory>>
-    class ClassicComboFactory
-    class GourmetComboFactory
-    abstract class MenuItemExtra <<Decorator>>
-    class ExtraCheese
-    class CrispyBacon
-    class IngredientCatalog
+    class IngredientCatalog <<Flyweight>> #DFF6DD
+    class BurgerBuilder <<Builder>> #DDEBFF
+    interface ComboFactory <<Abstract Factory>> #DDEBFF
+    class ClassicComboFactory <<Abstract Factory>> #DDEBFF
+    class GourmetComboFactory <<Abstract Factory>> #DDEBFF
+    abstract class CounterItemCreator <<Factory Method>> #DDEBFF
+    class ClassicBurgerCreator <<Factory Method>> #DDEBFF
+    class SideCreator <<Factory Method>> #DDEBFF
+    abstract class MenuItemExtra <<Decorator, Visitor>> #EADCF8
+    class ExtraCheese <<Decorator>> #DFF6DD
+    class CrispyBacon <<Decorator>> #DFF6DD
+    interface MenuItemVisitor <<Visitor>> #FFF4CC
+    class MenuAuditVisitor <<Visitor>> #FFF4CC
 
     MenuItem <|.. Burger
     MenuItem <|.. Drink
@@ -26,35 +31,46 @@ package "Cardapio" {
     MenuItem <|.. MenuItemExtra
     Combo o-- MenuItem
     Burger o-- Ingredient
+    IngredientCatalog ..> Ingredient
     BurgerBuilder ..> Burger
     ComboFactory <|.. ClassicComboFactory
     ComboFactory <|.. GourmetComboFactory
-    ComboFactory ..> Burger
-    ComboFactory ..> Drink
-    ComboFactory ..> Side
+    ComboFactory ..> Combo
+    CounterItemCreator <|-- ClassicBurgerCreator
+    CounterItemCreator <|-- SideCreator
+    CounterItemCreator ..> MenuItem
     MenuItemExtra o-- MenuItem
     MenuItemExtra <|-- ExtraCheese
     MenuItemExtra <|-- CrispyBacon
+    MenuItemVisitor <|.. MenuAuditVisitor
+    MenuItem ..> MenuItemVisitor
 }
 
 package "Loja" {
-    class ToninBurguer <<Singleton, Iterator>>
+    interface MenuCatalog
+    class ToninBurguer <<Singleton, Iterator>> #EADCF8
+    class DigitalMenuProxy <<Proxy>> #DFF6DD
+
+    MenuCatalog <|.. ToninBurguer
+    MenuCatalog <|.. DigitalMenuProxy
     ToninBurguer o-- MenuItem
+    DigitalMenuProxy o-- MenuCatalog
 }
 
 package "Pedido" {
-    class Order <<Iterator>>
-    interface OrderState <<State>>
-    class CreatedState
-    class PreparingState
-    class ReadyState
-    class DeliveredState
-    interface OrderCommand <<Command>>
-    class AddItemCommand
-    class RemoveItemCommand
-    class OrderEditor
-    class OrderSnapshot <<Memento>>
-    class OrderDraftHistory
+    class Order <<Iterator, State, Observer, Memento>> #EADCF8
+    interface OrderState <<State>> #FFF4CC
+    class CreatedState <<State>> #FFF4CC
+    class PreparingState <<State>> #FFF4CC
+    class ReadyState <<State>> #FFF4CC
+    class DeliveredState <<State>> #FFF4CC
+    interface OrderCommand <<Command>> #FFF4CC
+    class AddItemCommand <<Command>> #FFF4CC
+    class RemoveItemCommand <<Command>> #FFF4CC
+    class OrderEditor <<Command>> #FFF4CC
+    class OrderSnapshot <<Memento>> #FFF4CC
+    class OrderDraftHistory <<Memento>> #FFF4CC
+    class FavoriteOrderPrototype <<Prototype>> #DDEBFF
 
     Order o-- MenuItem
     Order o-- OrderState
@@ -66,50 +82,83 @@ package "Pedido" {
     OrderCommand <|.. RemoveItemCommand
     OrderEditor o-- OrderCommand
     OrderDraftHistory o-- OrderSnapshot
+    FavoriteOrderPrototype ..> Order
 }
 
 package "Atendimento" {
-    class CheckoutFacade <<Facade>>
+    class CheckoutFacade <<Facade>> #DFF6DD
     class CheckoutReceipt
-    interface OrderObserver <<Observer>>
-    class CustomerNotifier
-    class KitchenScreen
+    interface OrderObserver <<Observer>> #FFF4CC
+    class CustomerNotifier <<Observer, Iterator>> #FFF4CC
+    class KitchenScreen <<Observer, Iterator>> #FFF4CC
+    interface ReceiptChannel <<Bridge>> #DFF6DD
+    abstract class ReceiptPrinter <<Bridge>> #DFF6DD
+    class SimpleReceiptPrinter <<Bridge>> #DFF6DD
+    class CounterReceiptChannel <<Bridge>> #DFF6DD
+    class WhatsappReceiptChannel <<Bridge>> #DFF6DD
 
     OrderObserver <|.. CustomerNotifier
     OrderObserver <|.. KitchenScreen
     Order o-- OrderObserver
+    ReceiptPrinter o-- ReceiptChannel
+    ReceiptPrinter <|-- SimpleReceiptPrinter
+    ReceiptChannel <|.. CounterReceiptChannel
+    ReceiptChannel <|.. WhatsappReceiptChannel
+    ReceiptPrinter ..> CheckoutReceipt
 }
 
 package "Promocao" {
-    abstract class DiscountPolicy <<Chain of Responsibility>>
-    class StudentDiscount
-    class CouponDiscount
-    class LoyaltyDiscount
+    abstract class DiscountPolicy <<Chain of Responsibility>> #FFF4CC
+    class StudentDiscount <<Chain of Responsibility>> #FFF4CC
+    class CouponDiscount <<Chain of Responsibility>> #FFF4CC
+    class LoyaltyDiscount <<Chain of Responsibility>> #FFF4CC
+    class ExpressionDiscount <<Chain of Responsibility, Interpreter>> #FFF4CC
+    interface PromotionExpression <<Interpreter>> #FFF4CC
+    class CustomerExpression <<Interpreter>> #FFF4CC
+    class MinimumTotalExpression <<Interpreter>> #FFF4CC
+    class AndExpression <<Interpreter>> #FFF4CC
 
     DiscountPolicy <|-- StudentDiscount
     DiscountPolicy <|-- CouponDiscount
     DiscountPolicy <|-- LoyaltyDiscount
+    DiscountPolicy <|-- ExpressionDiscount
     DiscountPolicy o-- DiscountPolicy
+    PromotionExpression <|.. CustomerExpression
+    PromotionExpression <|.. MinimumTotalExpression
+    PromotionExpression <|.. AndExpression
+    ExpressionDiscount o-- PromotionExpression
 }
 
 package "Pagamento" {
-    interface PaymentProcessor <<Adapter>>
+    interface PaymentProcessor <<Adapter>> #DFF6DD
     class LegacyCardMachine
-    class LegacyCardPaymentProcessor
+    class LegacyCardPaymentProcessor <<Adapter>> #DFF6DD
 
     PaymentProcessor <|.. LegacyCardPaymentProcessor
     LegacyCardPaymentProcessor o-- LegacyCardMachine
 }
 
 package "Cozinha e Entrega" {
-    abstract class MealPreparation <<Template Method>>
-    class ClassicMealPreparation
-    interface DeliveryMode <<Strategy>>
-    class PickupMode
-    class NeighborhoodDeliveryMode
-    class DeliveryCalculator
+    abstract class MealPreparation <<Template Method>> #FFF4CC
+    class ClassicMealPreparation <<Template Method>> #FFF4CC
+    interface KitchenMediator <<Mediator>> #FFF4CC
+    class KitchenCoordinator <<Mediator>> #FFF4CC
+    abstract class KitchenStation <<Mediator>> #FFF4CC
+    class GrillStation <<Mediator>> #FFF4CC
+    class FryerStation <<Mediator>> #FFF4CC
+    class BeverageStation <<Mediator>> #FFF4CC
+    interface DeliveryMode <<Strategy>> #FFF4CC
+    class PickupMode <<Strategy>> #FFF4CC
+    class NeighborhoodDeliveryMode <<Strategy>> #FFF4CC
+    class DeliveryCalculator <<Strategy>> #FFF4CC
 
     MealPreparation <|-- ClassicMealPreparation
+    KitchenMediator <|.. KitchenCoordinator
+    KitchenStation <|-- GrillStation
+    KitchenStation <|-- FryerStation
+    KitchenStation <|-- BeverageStation
+    KitchenStation o-- KitchenMediator
+    KitchenCoordinator o-- KitchenStation
     DeliveryMode <|.. PickupMode
     DeliveryMode <|.. NeighborhoodDeliveryMode
     DeliveryCalculator o-- DeliveryMode
@@ -118,5 +167,14 @@ package "Cozinha e Entrega" {
 CheckoutFacade o-- DiscountPolicy
 CheckoutFacade o-- PaymentProcessor
 Order ..> OrderSnapshot
+
+legend right
+    |= Cor |= Categoria |
+    |<#DDEBFF> | Criacionais |
+    |<#DFF6DD> | Estruturais |
+    |<#FFF4CC> | Comportamentais |
+    |<#EADCF8> | Mais de uma categoria |
+    Os nomes entre << >> indicam o padrão usado pela classe.
+endlegend
 
 @enduml

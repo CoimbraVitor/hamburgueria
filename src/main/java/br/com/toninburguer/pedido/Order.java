@@ -2,6 +2,7 @@ package br.com.toninburguer.pedido;
 
 import br.com.toninburguer.cardapio.MenuItem;
 import br.com.toninburguer.cardapio.visitor.MenuItemVisitor;
+import br.com.toninburguer.promocao.Coupon;
 import br.com.toninburguer.pedido.historico.OrderSnapshot;
 import br.com.toninburguer.atendimento.notificacao.OrderObserver;
 import br.com.toninburguer.pedido.estado.CreatedState;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class Order implements Iterable<MenuItem> {
@@ -19,6 +21,7 @@ public class Order implements Iterable<MenuItem> {
     private final List<MenuItem> items = new ArrayList<>();
     private final List<OrderObserver> observers = new ArrayList<>();
     private OrderState state = new CreatedState();
+    private Coupon coupon;
 
     public Order(String customer) {
         this.customer = customer;
@@ -44,6 +47,18 @@ public class Order implements Iterable<MenuItem> {
 
     public BigDecimal total() {
         return items.stream().map(MenuItem::price).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void applyCoupon(Coupon coupon) {
+        if (this.coupon != null) {
+            throw new IllegalStateException("Pedido ja possui cupom aplicado");
+        }
+        this.coupon = coupon;
+        notifyObservers("coupon-applied:" + coupon.code());
+    }
+
+    public Optional<Coupon> coupon() {
+        return Optional.ofNullable(coupon);
     }
 
     public String status() {

@@ -42,9 +42,11 @@
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/loja/ToninBurguer.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/loja/catalogo/DigitalMenuProxy.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/loja/catalogo/MenuCatalog.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pagamento/CashPaymentProcessor.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pagamento/LegacyCardMachine.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pagamento/LegacyCardPaymentProcessor.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pagamento/PaymentProcessor.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pagamento/PixPaymentProcessor.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/Order.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/edicao/AddItemCommand.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/edicao/OrderCommand.java
@@ -58,7 +60,13 @@
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/favorito/FavoriteOrderPrototype.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/historico/OrderDraftHistory.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/pedido/historico/OrderSnapshot.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/Coupon.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponActiveValidator.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponDiscount.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponExistsValidator.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponExpirationValidator.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponMinimumTotalValidator.java
+/Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/CouponValidationHandler.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/DiscountPolicy.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/ExpressionDiscount.java
 /Users/vitorcoimbra/Documents/GitHub/hamburgueria/src/main/java/br/com/toninburguer/promocao/LoyaltyDiscount.java

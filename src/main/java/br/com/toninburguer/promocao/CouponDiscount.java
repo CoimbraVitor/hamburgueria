@@ -5,17 +5,17 @@ import br.com.toninburguer.pedido.Order;
 import java.math.BigDecimal;
 
 public class CouponDiscount extends DiscountPolicy {
-    private final String couponOwner;
+    private final CouponValidationHandler validator;
 
-    public CouponDiscount(String couponOwner) {
-        this.couponOwner = couponOwner;
+    public CouponDiscount(CouponValidationHandler validator) {
+        this.validator = validator;
     }
 
     @Override
     protected BigDecimal applyDiscount(Order order, BigDecimal total) {
-        if (couponOwner.equals(order.customer())) {
-            return total.subtract(new BigDecimal("5.00"));
-        }
-        return total;
+        return order.coupon()
+                .filter(coupon -> validator.validate(coupon, order, total))
+                .map(coupon -> total.subtract(coupon.amount()))
+                .orElse(total);
     }
 }

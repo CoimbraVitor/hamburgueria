@@ -1,180 +1,564 @@
 @startuml
+left to right direction
+
 skinparam packageStyle rectangle
 skinparam classAttributeIconSize 0
-title Tonin Burguer - Diagrama UML Simplificado
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 80
+skinparam packagePadding 20
 
-package "Cardapio" {
-    interface MenuItem
-    class Burger <<Iterator, Visitor>> #EADCF8
-    class Drink <<Visitor>> #FFF4CC
-    class Side <<Visitor>> #FFF4CC
-    class Combo <<Composite, Iterator, Visitor>> #EADCF8
-    class Ingredient
-    class IngredientCatalog <<Flyweight>> #DFF6DD
-    class BurgerBuilder <<Builder>> #DDEBFF
-    interface ComboFactory <<Abstract Factory>> #DDEBFF
-    class ClassicComboFactory <<Abstract Factory>> #DDEBFF
-    class GourmetComboFactory <<Abstract Factory>> #DDEBFF
-    abstract class CounterItemCreator <<Factory Method>> #DDEBFF
-    class ClassicBurgerCreator <<Factory Method>> #DDEBFF
-    class SideCreator <<Factory Method>> #DDEBFF
-    abstract class MenuItemExtra <<Decorator, Visitor>> #EADCF8
-    class ExtraCheese <<Decorator>> #DFF6DD
-    class CrispyBacon <<Decorator>> #DFF6DD
-    interface MenuItemVisitor <<Visitor>> #FFF4CC
-    class MenuAuditVisitor <<Visitor>> #FFF4CC
+title Tonin Burguer - UML por Padroes de Projeto
 
-    MenuItem <|.. Burger
-    MenuItem <|.. Drink
-    MenuItem <|.. Side
-    MenuItem <|.. Combo
-    MenuItem <|.. MenuItemExtra
-    Combo o-- MenuItem
-    Burger o-- Ingredient
-    IngredientCatalog ..> Ingredient
-    BurgerBuilder ..> Burger
-    ComboFactory <|.. ClassicComboFactory
-    ComboFactory <|.. GourmetComboFactory
-    ComboFactory ..> Combo
-    CounterItemCreator <|-- ClassicBurgerCreator
-    CounterItemCreator <|-- SideCreator
-    CounterItemCreator ..> MenuItem
-    MenuItemExtra o-- MenuItem
-    MenuItemExtra <|-- ExtraCheese
-    MenuItemExtra <|-- CrispyBacon
-    MenuItemVisitor <|.. MenuAuditVisitor
-    MenuItem ..> MenuItemVisitor
+package "Composite - itens e combos do cardapio" {
+    interface "MenuItem" as MenuItem {
+        +name(): String
+        +price(): BigDecimal
+        +accept(visitor: MenuItemVisitor): void
+    }
+    class "Burger" as Burger {
+        +name(): String
+        +price(): BigDecimal
+        +accept(visitor: MenuItemVisitor): void
+        +iterator(): Iterator<Ingredient>
+    }
+    class "Drink" as Drink {
+        +name(): String
+        +price(): BigDecimal
+        +accept(visitor: MenuItemVisitor): void
+    }
+    class "Side" as Side {
+        +name(): String
+        +price(): BigDecimal
+        +accept(visitor: MenuItemVisitor): void
+    }
+    class "Combo" as Combo <<Composite>> {
+        +add(item: MenuItem): Combo
+        +description(): String
+        +price(): BigDecimal
+        +accept(visitor: MenuItemVisitor): void
+        +iterator(): Iterator<MenuItem>
+    }
 }
 
-package "Loja" {
-    interface MenuCatalog
-    class ToninBurguer <<Singleton, Iterator>> #EADCF8
-    class DigitalMenuProxy <<Proxy>> #DFF6DD
-
-    MenuCatalog <|.. ToninBurguer
-    MenuCatalog <|.. DigitalMenuProxy
-    ToninBurguer o-- MenuItem
-    DigitalMenuProxy o-- MenuCatalog
+package "Abstract Factory - familias de combo" {
+    interface "ComboFactory" as ComboFactory <<AbstractFactory>> {
+        +createBurger(): Burger
+        +createDrink(): Drink
+        +createSide(): Side
+        +createCombo(name: String): Combo
+    }
+    class "ClassicComboFactory" as ClassicComboFactory <<ConcreteFactory>>
+    class "GourmetComboFactory" as GourmetComboFactory <<ConcreteFactory>>
 }
 
-package "Pedido" {
-    class Order <<Iterator, State, Observer, Memento>> #EADCF8
-    interface OrderState <<State>> #FFF4CC
-    class CreatedState <<State>> #FFF4CC
-    class PreparingState <<State>> #FFF4CC
-    class ReadyState <<State>> #FFF4CC
-    class DeliveredState <<State>> #FFF4CC
-    interface OrderCommand <<Command>> #FFF4CC
-    class AddItemCommand <<Command>> #FFF4CC
-    class RemoveItemCommand <<Command>> #FFF4CC
-    class OrderEditor <<Command>> #FFF4CC
-    class OrderSnapshot <<Memento>> #FFF4CC
-    class OrderDraftHistory <<Memento>> #FFF4CC
-    class FavoriteOrderPrototype <<Prototype>> #DDEBFF
-
-    Order o-- MenuItem
-    Order o-- OrderState
-    OrderState <|.. CreatedState
-    OrderState <|.. PreparingState
-    OrderState <|.. ReadyState
-    OrderState <|.. DeliveredState
-    OrderCommand <|.. AddItemCommand
-    OrderCommand <|.. RemoveItemCommand
-    OrderEditor o-- OrderCommand
-    OrderDraftHistory o-- OrderSnapshot
-    FavoriteOrderPrototype ..> Order
+package "State - ciclo do pedido" {
+    class "Order" as Order <<Context>> {
+        +addItem(item: MenuItem): void
+        +removeItem(itemName: String): void
+        +total(): BigDecimal
+        +applyCoupon(coupon: Coupon): void
+        +coupon(): Optional<Coupon>
+        +status(): String
+        +prepare(): void
+        +ready(): void
+        +deliver(): void
+        +attach(observer: OrderObserver): void
+        +detach(observer: OrderObserver): void
+        +save(): OrderSnapshot
+        +restore(snapshot: OrderSnapshot): void
+        +iterator(): Iterator<MenuItem>
+    }
+    interface "OrderState" as OrderState <<State>> {
+        +name(): String
+        +prepare(order: Order): void
+        +ready(order: Order): void
+        +deliver(order: Order): void
+    }
+    class "CreatedState" as CreatedState <<ConcreteState>>
+    class "PreparingState" as PreparingState <<ConcreteState>>
+    class "ReadyState" as ReadyState <<ConcreteState>>
+    class "DeliveredState" as DeliveredState <<ConcreteState>>
 }
 
-package "Atendimento" {
-    class CheckoutFacade <<Facade>> #DFF6DD
-    class CheckoutReceipt
-    interface OrderObserver <<Observer>> #FFF4CC
-    class CustomerNotifier <<Observer, Iterator>> #FFF4CC
-    class KitchenScreen <<Observer, Iterator>> #FFF4CC
-    interface ReceiptChannel <<Bridge>> #DFF6DD
-    abstract class ReceiptPrinter <<Bridge>> #DFF6DD
-    class SimpleReceiptPrinter <<Bridge>> #DFF6DD
-    class CounterReceiptChannel <<Bridge>> #DFF6DD
-    class WhatsappReceiptChannel <<Bridge>> #DFF6DD
-
-    OrderObserver <|.. CustomerNotifier
-    OrderObserver <|.. KitchenScreen
-    Order o-- OrderObserver
-    ReceiptPrinter o-- ReceiptChannel
-    ReceiptPrinter <|-- SimpleReceiptPrinter
-    ReceiptChannel <|.. CounterReceiptChannel
-    ReceiptChannel <|.. WhatsappReceiptChannel
-    ReceiptPrinter ..> CheckoutReceipt
+package "Strategy - pagamento" {
+    interface "PaymentProcessor" as PaymentProcessor <<Strategy>> {
+        +pay(customer: String, amount: BigDecimal): String
+    }
+    class "PixPaymentProcessor" as PixPaymentProcessor <<ConcreteStrategy>> {
+        +pay(customer: String, amount: BigDecimal): String
+    }
+    class "CashPaymentProcessor" as CashPaymentProcessor <<ConcreteStrategy>> {
+        +pay(customer: String, amount: BigDecimal): String
+    }
 }
 
-package "Promocao" {
-    abstract class DiscountPolicy <<Chain of Responsibility>> #FFF4CC
-    class StudentDiscount <<Chain of Responsibility>> #FFF4CC
-    class CouponDiscount <<Chain of Responsibility>> #FFF4CC
-    class LoyaltyDiscount <<Chain of Responsibility>> #FFF4CC
-    class ExpressionDiscount <<Chain of Responsibility, Interpreter>> #FFF4CC
-    interface PromotionExpression <<Interpreter>> #FFF4CC
-    class CustomerExpression <<Interpreter>> #FFF4CC
-    class MinimumTotalExpression <<Interpreter>> #FFF4CC
-    class AndExpression <<Interpreter>> #FFF4CC
-
-    DiscountPolicy <|-- StudentDiscount
-    DiscountPolicy <|-- CouponDiscount
-    DiscountPolicy <|-- LoyaltyDiscount
-    DiscountPolicy <|-- ExpressionDiscount
-    DiscountPolicy o-- DiscountPolicy
-    PromotionExpression <|.. CustomerExpression
-    PromotionExpression <|.. MinimumTotalExpression
-    PromotionExpression <|.. AndExpression
-    ExpressionDiscount o-- PromotionExpression
+package "Adapter - maquininha legada" {
+    class "LegacyCardMachine" as LegacyCardMachine <<Adaptee>> {
+        +chargeInCents(client: String, cents: int): String
+    }
+    class "LegacyCardPaymentProcessor" as LegacyCardPaymentProcessor <<ConcreteStrategy, Adapter>> {
+        +pay(customer: String, amount: BigDecimal): String
+    }
 }
 
-package "Pagamento" {
-    interface PaymentProcessor <<Adapter>> #DFF6DD
-    class LegacyCardMachine
-    class LegacyCardPaymentProcessor <<Adapter>> #DFF6DD
-
-    PaymentProcessor <|.. LegacyCardPaymentProcessor
-    LegacyCardPaymentProcessor o-- LegacyCardMachine
+package "Strategy - descontos" {
+    abstract class "DiscountPolicy" as DiscountPolicy <<Strategy>> {
+        +apply(order: Order, total: BigDecimal): BigDecimal
+        #applyDiscount(order: Order, total: BigDecimal): BigDecimal
+    }
+    class "StudentDiscount" as StudentDiscount <<ConcreteStrategy>>
+    class "LoyaltyDiscount" as LoyaltyDiscount <<ConcreteStrategy>>
+    class "CouponDiscount" as CouponDiscount <<ConcreteStrategy>>
+    class "ExpressionDiscount" as ExpressionDiscount <<ConcreteStrategy>>
 }
 
-package "Cozinha e Entrega" {
-    abstract class MealPreparation <<Template Method>> #FFF4CC
-    class ClassicMealPreparation <<Template Method>> #FFF4CC
-    interface KitchenMediator <<Mediator>> #FFF4CC
-    class KitchenCoordinator <<Mediator>> #FFF4CC
-    abstract class KitchenStation <<Mediator>> #FFF4CC
-    class GrillStation <<Mediator>> #FFF4CC
-    class FryerStation <<Mediator>> #FFF4CC
-    class BeverageStation <<Mediator>> #FFF4CC
-    interface DeliveryMode <<Strategy>> #FFF4CC
-    class PickupMode <<Strategy>> #FFF4CC
-    class NeighborhoodDeliveryMode <<Strategy>> #FFF4CC
-    class DeliveryCalculator <<Strategy>> #FFF4CC
-
-    MealPreparation <|-- ClassicMealPreparation
-    KitchenMediator <|.. KitchenCoordinator
-    KitchenStation <|-- GrillStation
-    KitchenStation <|-- FryerStation
-    KitchenStation <|-- BeverageStation
-    KitchenStation o-- KitchenMediator
-    KitchenCoordinator o-- KitchenStation
-    DeliveryMode <|.. PickupMode
-    DeliveryMode <|.. NeighborhoodDeliveryMode
-    DeliveryCalculator o-- DeliveryMode
+package "Chain of Responsibility - validacao de cupom unico" {
+    class "Coupon" as Coupon {
+        +code(): String
+        +amount(): BigDecimal
+        +active(): boolean
+        +expiredOn(date: LocalDate): boolean
+        +minimumTotal(): BigDecimal
+    }
+    abstract class "CouponValidationHandler" as CouponValidationHandler <<Handler>> {
+        +linkWith(next: CouponValidationHandler): CouponValidationHandler
+        +validate(coupon: Coupon, order: Order, total: BigDecimal): boolean
+        #isValid(coupon: Coupon, order: Order, total: BigDecimal): boolean
+    }
+    class "CouponExistsValidator" as CouponExistsValidator <<ConcreteHandler>>
+    class "CouponActiveValidator" as CouponActiveValidator <<ConcreteHandler>>
+    class "CouponExpirationValidator" as CouponExpirationValidator <<ConcreteHandler>>
+    class "CouponMinimumTotalValidator" as CouponMinimumTotalValidator <<ConcreteHandler>>
 }
 
-CheckoutFacade o-- DiscountPolicy
-CheckoutFacade o-- PaymentProcessor
-Order ..> OrderSnapshot
+package "Facade - fechamento da compra" {
+    class "CheckoutFacade" as CheckoutFacade <<Facade>> {
+        +checkout(order: Order): CheckoutReceipt
+    }
+    class "CheckoutReceipt" as CheckoutReceipt {
+        +customer(): String
+        +originalTotal(): BigDecimal
+        +paidTotal(): BigDecimal
+        +paymentCode(): String
+    }
+}
 
-legend right
-    |= Cor |= Categoria |
-    |<#DDEBFF> | Criacionais |
-    |<#DFF6DD> | Estruturais |
-    |<#FFF4CC> | Comportamentais |
-    |<#EADCF8> | Mais de uma categoria |
-    Os nomes entre << >> indicam o padrão usado pela classe.
-endlegend
+package "Bridge - emissao de comprovante" {
+    abstract class "ReceiptPrinter" as ReceiptPrinter <<Abstraction>> {
+        +print(receipt: CheckoutReceipt): String
+        #format(receipt: CheckoutReceipt): String
+    }
+    class "SimpleReceiptPrinter" as SimpleReceiptPrinter <<RefinedAbstraction>> {
+        #format(receipt: CheckoutReceipt): String
+    }
+    interface "ReceiptChannel" as ReceiptChannel <<Implementor>> {
+        +send(receipt: CheckoutReceipt, message: String): String
+    }
+    class "CounterReceiptChannel" as CounterReceiptChannel <<ConcreteImplementor>> {
+        +send(receipt: CheckoutReceipt, message: String): String
+    }
+    class "WhatsappReceiptChannel" as WhatsappReceiptChannel <<ConcreteImplementor>> {
+        +send(receipt: CheckoutReceipt, message: String): String
+    }
+}
+
+package "Factory Method - itens avulsos do balcao" {
+    abstract class "CounterItemCreator" as CounterItemCreator <<Creator>> {
+        +prepareForCounter(): MenuItem
+        #createItem(): MenuItem
+    }
+    class "ClassicBurgerCreator" as ClassicBurgerCreator <<ConcreteCreator>>
+    class "SideCreator" as SideCreator <<ConcreteCreator>>
+}
+
+package "Decorator - adicionais do hamburguer" {
+    abstract class "MenuItemExtra" as MenuItemExtra <<Decorator>> {
+        +name(): String
+        +price(): BigDecimal
+        +item(): MenuItem
+        +accept(visitor: MenuItemVisitor): void
+    }
+    class "ExtraCheese" as ExtraCheese <<ConcreteDecorator>> {
+        +name(): String
+        +price(): BigDecimal
+    }
+    class "CrispyBacon" as CrispyBacon <<ConcreteDecorator>> {
+        +name(): String
+        +price(): BigDecimal
+    }
+}
+
+package "Command - edicao do pedido" {
+    interface "OrderCommand" as OrderCommand <<Command>> {
+        +execute(): void
+        +undo(): void
+    }
+    class "AddItemCommand" as AddItemCommand <<ConcreteCommand>> {
+        +execute(): void
+        +undo(): void
+    }
+    class "RemoveItemCommand" as RemoveItemCommand <<ConcreteCommand>> {
+        +execute(): void
+        +undo(): void
+    }
+    class "OrderEditor" as OrderEditor <<Invoker>> {
+        +run(command: OrderCommand): void
+        +undoLast(): void
+    }
+}
+
+package "Builder - burger personalizado" {
+    class "BurgerBuilder" as BurgerBuilder <<Builder>> {
+        +named(name: String): BurgerBuilder
+        +basePrice(price: BigDecimal): BurgerBuilder
+        +with(ingredient: Ingredient): BurgerBuilder
+        +build(): Burger
+    }
+    class "Ingredient" as Ingredient {
+        +name(): String
+        +cost(): BigDecimal
+    }
+}
+
+package "Visitor - auditoria do cardapio" {
+    interface "MenuItemVisitor" as MenuItemVisitor <<Visitor>> {
+        +visitBurger(burger: Burger): void
+        +visitDrink(drink: Drink): void
+        +visitSide(side: Side): void
+        +visitCombo(combo: Combo): void
+        +visitExtra(extra: MenuItemExtra): void
+    }
+    class "MenuAuditVisitor" as MenuAuditVisitor <<ConcreteVisitor>> {
+        +visitBurger(burger: Burger): void
+        +visitDrink(drink: Drink): void
+        +visitSide(side: Side): void
+        +visitCombo(combo: Combo): void
+        +visitExtra(extra: MenuItemExtra): void
+        +total(): BigDecimal
+    }
+}
+
+package "Observer - notificacoes do pedido" {
+    interface "OrderObserver" as OrderObserver <<Observer>> {
+        +update(order: Order, event: String): void
+    }
+    class "CustomerNotifier" as CustomerNotifier <<ConcreteObserver>> {
+        +update(order: Order, event: String): void
+        +notifications(): List<String>
+        +iterator(): Iterator<String>
+    }
+    class "KitchenScreen" as KitchenScreen <<ConcreteObserver>> {
+        +update(order: Order, event: String): void
+        +events(): List<String>
+        +iterator(): Iterator<String>
+    }
+}
+
+package "Prototype - pedido favorito" {
+    class "FavoriteOrderPrototype" as FavoriteOrderPrototype <<Prototype>> {
+        +copyFor(customer: String): Order
+    }
+}
+
+package "Iterator - percursos com for-each" {
+    interface "Iterable<T>" as JavaIterable {
+        +iterator(): Iterator<T>
+    }
+}
+
+package "Memento - rascunho do pedido" {
+    class "OrderSnapshot" as OrderSnapshot <<Memento>> {
+        +customer(): String
+        +itemNames(): List<String>
+        +status(): String
+    }
+    class "OrderDraftHistory" as OrderDraftHistory <<Caretaker>> {
+        +push(snapshot: OrderSnapshot): void
+        +pop(): OrderSnapshot
+        +size(): int
+    }
+}
+
+package "Singleton - loja central" {
+    class "ToninBurguer" as ToninBurguer <<Singleton>> {
+        +getInstance(): ToninBurguer
+        +addToMenu(item: MenuItem): void
+        +menu(): List<MenuItem>
+        +clearMenu(): void
+        +iterator(): Iterator<MenuItem>
+    }
+}
+
+package "Proxy - cardapio digital" {
+    interface "MenuCatalog" as MenuCatalog <<Subject>> {
+        +menu(): List<MenuItem>
+        +iterator(): Iterator<MenuItem>
+    }
+    class "DigitalMenuProxy" as DigitalMenuProxy <<Proxy>> {
+        +openStore(): void
+        +closeStore(): void
+        +menu(): List<MenuItem>
+        +iterator(): Iterator<MenuItem>
+    }
+}
+
+package "Mediator - coordenacao da cozinha" {
+    interface "KitchenMediator" as KitchenMediator <<Mediator>> {
+        +stationFinished(station: String, order: Order): void
+    }
+    class "KitchenCoordinator" as KitchenCoordinator <<ConcreteMediator>> {
+        +coordinate(order: Order): List<String>
+        +stationFinished(station: String, order: Order): void
+    }
+    abstract class "KitchenStation" as KitchenStation <<Colleague>> {
+        +prepare(order: Order): void
+        #name(): String
+    }
+    class "GrillStation" as GrillStation <<ConcreteColleague>>
+    class "FryerStation" as FryerStation <<ConcreteColleague>>
+    class "BeverageStation" as BeverageStation <<ConcreteColleague>>
+}
+
+package "Template Method - preparo padrao" {
+    abstract class "MealPreparation" as MealPreparation <<AbstractClass>> {
+        +prepare(order: Order): List<String>
+        #heatGrill(order: Order): void
+        #assembleBurger(order: Order): void
+        #prepareSide(order: Order): void
+        #finish(order: Order): void
+    }
+    class "ClassicMealPreparation" as ClassicMealPreparation <<ConcreteClass>>
+}
+
+package "Flyweight - catalogo de ingredientes" {
+    class "IngredientCatalog" as IngredientCatalog <<FlyweightFactory>> {
+        +bread(): Ingredient
+        +burgerMeat(): Ingredient
+        +cheese(): Ingredient
+        +bacon(): Ingredient
+        +salad(): Ingredient
+    }
+}
+
+package "Interpreter - regra promocional" {
+    interface "PromotionExpression" as PromotionExpression <<AbstractExpression>> {
+        +interpret(order: Order): boolean
+    }
+    class "CustomerExpression" as CustomerExpression <<TerminalExpression>> {
+        +interpret(order: Order): boolean
+    }
+    class "MinimumTotalExpression" as MinimumTotalExpression <<TerminalExpression>> {
+        +interpret(order: Order): boolean
+    }
+    class "AndExpression" as AndExpression <<NonTerminalExpression>> {
+        +interpret(order: Order): boolean
+    }
+}
+
+package "Strategy - entrega" {
+    interface "DeliveryMode" as DeliveryMode <<Strategy>> {
+        +calculate(order: Order): BigDecimal
+        +description(): String
+    }
+    class "PickupMode" as PickupMode <<ConcreteStrategy>> {
+        +calculate(order: Order): BigDecimal
+        +description(): String
+    }
+    class "NeighborhoodDeliveryMode" as NeighborhoodDeliveryMode <<ConcreteStrategy>> {
+        +calculate(order: Order): BigDecimal
+        +description(): String
+    }
+    class "DeliveryCalculator" as DeliveryCalculator <<Context>> {
+        +setMode(mode: DeliveryMode): void
+        +fee(order: Order): BigDecimal
+        +mode(): String
+    }
+}
+
+MenuItem <|.. Burger
+MenuItem <|.. Drink
+MenuItem <|.. Side
+MenuItem <|.. Combo
+Combo o-right- MenuItem
+
+ComboFactory <|.. ClassicComboFactory
+ComboFactory <|.. GourmetComboFactory
+ComboFactory ..right> Burger
+ComboFactory ..right> Drink
+ComboFactory ..right> Side
+ComboFactory ..right> Combo
+
+Order o-left- MenuItem
+Order o-right- Coupon
+Order o-down- OrderState
+OrderState <|.. CreatedState
+OrderState <|.. PreparingState
+OrderState <|.. ReadyState
+OrderState <|.. DeliveredState
+
+PaymentProcessor <|.. PixPaymentProcessor
+PaymentProcessor <|.. CashPaymentProcessor
+PaymentProcessor <|.. LegacyCardPaymentProcessor
+LegacyCardPaymentProcessor o-right- LegacyCardMachine
+
+DiscountPolicy <|-- StudentDiscount
+DiscountPolicy <|-- LoyaltyDiscount
+DiscountPolicy <|-- CouponDiscount
+DiscountPolicy <|-- ExpressionDiscount
+
+CouponValidationHandler <|-- CouponExistsValidator
+CouponValidationHandler <|-- CouponActiveValidator
+CouponValidationHandler <|-- CouponExpirationValidator
+CouponValidationHandler <|-- CouponMinimumTotalValidator
+CouponValidationHandler o-right- CouponValidationHandler : next
+CouponDiscount o-left- CouponValidationHandler
+CouponValidationHandler ..right> Coupon
+
+CheckoutFacade ..left> Order
+CheckoutFacade o-down- DiscountPolicy
+CheckoutFacade o-down- PaymentProcessor
+CheckoutFacade ..right> CheckoutReceipt
+
+ReceiptPrinter <|-- SimpleReceiptPrinter
+ReceiptPrinter o-right- ReceiptChannel
+ReceiptChannel <|.. CounterReceiptChannel
+ReceiptChannel <|.. WhatsappReceiptChannel
+ReceiptPrinter ..left> CheckoutReceipt
+
+CounterItemCreator <|-- ClassicBurgerCreator
+CounterItemCreator <|-- SideCreator
+CounterItemCreator ..right> MenuItem
+
+MenuItem <|.. MenuItemExtra
+MenuItemExtra o-left- MenuItem
+MenuItemExtra <|-- ExtraCheese
+MenuItemExtra <|-- CrispyBacon
+
+OrderCommand <|.. AddItemCommand
+OrderCommand <|.. RemoveItemCommand
+OrderEditor o-right- OrderCommand
+AddItemCommand o-down- Order
+AddItemCommand o-left- MenuItem
+RemoveItemCommand o-down- Order
+
+BurgerBuilder ..right> Burger
+Burger o-right- Ingredient
+
+MenuItemVisitor <|.. MenuAuditVisitor
+MenuItem ..right> MenuItemVisitor : accept(visitor)
+Burger ..right> MenuItemVisitor : accept(visitor)
+Drink ..right> MenuItemVisitor : accept(visitor)
+Side ..right> MenuItemVisitor : accept(visitor)
+Combo ..right> MenuItemVisitor : accept(visitor)
+MenuItemExtra ..right> MenuItemVisitor : accept(visitor)
+
+OrderObserver <|.. CustomerNotifier
+OrderObserver <|.. KitchenScreen
+Order o-right- OrderObserver
+
+FavoriteOrderPrototype ..right> Order
+FavoriteOrderPrototype ..down> MenuItem
+
+JavaIterable <|.. Burger
+JavaIterable <|.. Combo
+JavaIterable <|.. Order
+JavaIterable <|.. ToninBurguer
+JavaIterable <|.. CustomerNotifier
+JavaIterable <|.. KitchenScreen
+
+Order ..right> OrderSnapshot
+OrderDraftHistory o-right- OrderSnapshot
+
+ToninBurguer o-right- MenuItem
+
+MenuCatalog <|.. ToninBurguer
+MenuCatalog <|.. DigitalMenuProxy
+DigitalMenuProxy o-right- MenuCatalog
+DigitalMenuProxy ..left> MenuItem
+
+KitchenMediator <|.. KitchenCoordinator
+KitchenStation <|-- GrillStation
+KitchenStation <|-- FryerStation
+KitchenStation <|-- BeverageStation
+KitchenStation o-right- KitchenMediator
+KitchenCoordinator o-down- KitchenStation
+KitchenCoordinator ..left> Order
+
+MealPreparation <|-- ClassicMealPreparation
+MealPreparation ..left> Order
+
+IngredientCatalog ..left> Ingredient
+
+PromotionExpression <|.. CustomerExpression
+PromotionExpression <|.. MinimumTotalExpression
+PromotionExpression <|.. AndExpression
+AndExpression o-right- PromotionExpression
+ExpressionDiscount o-right- PromotionExpression
+
+DeliveryMode <|.. PickupMode
+DeliveryMode <|.. NeighborhoodDeliveryMode
+DeliveryCalculator o-right- DeliveryMode
+DeliveryCalculator ..left> Order
+DeliveryMode ..left> Order
+
+note left of PaymentProcessor
+  PaymentProcessor representa Strategy.
+  LegacyCardPaymentProcessor e uma estrategia concreta
+  e tambem Adapter para LegacyCardMachine.
+end note
+
+note top of CouponValidationHandler
+  A cadeia valida um unico cupom aplicado ao pedido.
+  Ela nao acumula multiplos descontos de cupom.
+end note
+
+' Layout-only hidden links: four semantic rows, avoiding one long chain.
+ClassicComboFactory -[hidden]right- MenuItem
+MenuItem -[hidden]right- CounterItemCreator
+CounterItemCreator -[hidden]right- BurgerBuilder
+BurgerBuilder -[hidden]right- IngredientCatalog
+IngredientCatalog -[hidden]right- ToninBurguer
+
+MenuItemExtra -[hidden]right- MenuItemVisitor
+MenuItemVisitor -[hidden]right- JavaIterable
+JavaIterable -[hidden]right- DigitalMenuProxy
+
+Order -[hidden]right- OrderCommand
+OrderCommand -[hidden]right- OrderObserver
+OrderObserver -[hidden]right- OrderSnapshot
+OrderSnapshot -[hidden]right- KitchenCoordinator
+KitchenCoordinator -[hidden]right- MealPreparation
+
+CheckoutFacade -[hidden]right- PaymentProcessor
+PaymentProcessor -[hidden]right- LegacyCardPaymentProcessor
+LegacyCardPaymentProcessor -[hidden]right- DiscountPolicy
+DiscountPolicy -[hidden]right- CouponValidationHandler
+CouponValidationHandler -[hidden]right- PromotionExpression
+PromotionExpression -[hidden]right- ReceiptPrinter
+ReceiptPrinter -[hidden]right- DeliveryCalculator
+
+ClassicComboFactory -[hidden]down- MenuItemExtra
+MenuItemExtra -[hidden]down- Order
+Order -[hidden]down- CheckoutFacade
+
+MenuItem -[hidden]down- MenuItemVisitor
+MenuItemVisitor -[hidden]down- OrderCommand
+OrderCommand -[hidden]down- PaymentProcessor
+
+CounterItemCreator -[hidden]down- JavaIterable
+JavaIterable -[hidden]down- OrderObserver
+OrderObserver -[hidden]down- LegacyCardPaymentProcessor
+
+BurgerBuilder -[hidden]down- DigitalMenuProxy
+DigitalMenuProxy -[hidden]down- OrderSnapshot
+OrderSnapshot -[hidden]down- DiscountPolicy
+
+IngredientCatalog -[hidden]down- KitchenCoordinator
+KitchenCoordinator -[hidden]down- CouponValidationHandler
+
+ToninBurguer -[hidden]down- MealPreparation
+MealPreparation -[hidden]down- PromotionExpression
 
 @enduml
